@@ -1,0 +1,1 @@
+{"name":"sydney-harbour-drive","version":"1.0.0","private":true,"type":"module","description":"一个在浏览器里玩的 3D 悉尼开车小游戏","scripts":{"start":"node server.js","test":"node --test"},"license":"MIT"}

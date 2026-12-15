@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>悉尼港开车 · Sydney Harbour Drive</title><link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game" aria-label="驾驶画面"></canvas>
+<div id="hud" hidden>
+  <div class="pill"><b id="distance">0</b><span>米</span></div>
+  <div class="place" id="place"></div>
+  <div class="pill gold"><i class="coin"></i><b id="coins">0</b></div>
+</div>
+<button id="pause" class="round" hidden aria-label="暂停">Ⅱ</button>
+<div id="shields" hidden></div>
+<main id="menu">
+  <p class="eyebrow">SYDNEY HARBOUR DRIVE</p>
+  <h1 id="title">悉尼港开车</h1>
+  <p id="message">开过歌剧院，冲上海港大桥，钻进夜里的市区。<br>躲开路障，也躲开翻垃圾桶的白鹮。</p>
+  <button id="start">出发</button>
+  <div class="shop"><span>金币 <b id="bank">0</b></span><button id="shield-buy"></button><button id="magnet-buy"></button><span>最远 <b id="best">0</b> 米</span></div>
+  <p class="hint">← → 或 A / D 换道，手机上点左右两侧。P 暂停。<button id="sound" class="link" aria-pressed="true">声音：开</button></p>
+</main>
+<p id="announce" class="sr" aria-live="polite"></p>
+<script type="module" src="main.js"></script>
+</body>
+</html>
