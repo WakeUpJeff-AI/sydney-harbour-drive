@@ -18,7 +18,7 @@
    Screenshot the page after each call. The run is a seeded game played by the built-in pilot with a fixed timestep
    and planned boosts. Two live-only touches are left out: the few milliseconds of freeze on a hit, and quality changes. */
 import { createRun, move, boost, ready, step, pilot, seeded, countdown, PAINTS, MIDNIGHT } from './model.js';
-import { createWorld, viewOf, posterCam, todAt } from './world.js';
+import { createWorld, viewOf, posterCam, todAt, LANE } from './world.js';
 import { createAudio, soundView } from './audio.js';
 import { drawCard, summary } from './card.js';
 import { platform } from './platform.js';
@@ -29,7 +29,7 @@ const STEP = 1 / 60, BOOSTS = [[230, 420], [880, 1240], [1830, 2000], [2280, 260
 export function start({ canvas, hud, $ }) {
   const fps = num('fps', 30), sub = Math.max(1, Math.round(60 / fps)), seed = num('seed', 2), paint = PAINTS[num('paint', 0)].color; let W = num('w', 1080), H = num('h', 1440), hudOn = true;
   document.body.classList.add('ready'); $('poster').style.display = 'none'; canvas.style.transition = 'none'; for (const id of ['menu', 'paused', 'end', 'pause']) $(id).hidden = true; $('hud').hidden = false;
-  const world = createWorld(canvas, { width: W, height: H, ratio: 1, tier: num('tier', 3), keep: true, year: num('year', 2027) });
+  const world = createWorld(canvas, { width: W, height: H, ratio: 1, tier: num('tier', 3), keep: true, year: num('year', 2027), stars: 360 });
   const card = document.createElement('canvas'); Object.assign(card.style, { position: 'fixed', left: 0, top: 0, display: 'none' }); document.body.append(card);
 
   /* the scripted run: kept as a snapshot every five seconds, so seeking is quick in both directions */
@@ -57,10 +57,10 @@ export function start({ canvas, hud, $ }) {
     ibis: { sec: 6, draw(t, k) { // pecks, hears you, objects, leaves
       const scare = 3.5, o = { id: 3, kind: 'block', look: 'ibis', lane: 1, x: 0, z: -9, rate: 1, len: 1, see: soft(clamp((t - 2.5) / 0.35)) }; if (t >= scare) o.scare = scare; const f = Math.max(0, t - scare - 0.16) * 0.999, bird = [0.62 + 3.4 * f, 1 + 4.2 * f + 1.6 * f * f, -8.9 - 16 * f], e = soft(clamp((t - scare) / 0.5)); // the camera turns to watch it go
       draw({ dist: 96, time: t, tod: 0.12, bend: [0.0002, 0.0005], laneX: 0, hideCar: true, objects: [o], events: [], cam: { pos: [mix(2.3, 1.5, k), 1.15, mix(-5.0, -5.7, k)], look: [mix(0.15, bird[0], e), mix(0.98, bird[1], e), mix(-9, bird[2], e)], fov: mix(46, 38, e) }, speedBlur: 0 }); } },
-    opera: { sec: 6, draw(t, k) { const a = mix(0.55, 1.15, soft(k)), d = 20 + t * 17; draw({ dist: d, time: t, tod: mix(0.17, 0.2, k), bend: [0.0002, 0.0004], laneX: 0, objects: [], events: [], cam: { pos: [Math.sin(a) * 8.2, 1.5, Math.cos(a) * 8.2], look: [-2.2, 2.4, -6], fov: 52 }, speedBlur: 0.02 }); } },
+    opera: { sec: 6, draw(t, k) { const a = mix(-0.62, -0.36, soft(k)), d = 108 + t * 15; draw({ dist: d, time: t, tod: mix(0.17, 0.2, k), bend: [0.0002, 0.0004], laneX: 1, objects: [], events: [], cam: { pos: [LANE - Math.sin(a) * 9, 1.15, Math.cos(a) * 9], look: [-9, 5.2, -22], fov: 50 }, speedBlur: 0.02 }); } },
     ride: { sec: 6, draw(t, k) { const d = 1470 + t * 30, a = mix(0.62, 0.2, soft(k)); draw({ dist: d, time: 20 + t, tod: todAt(d), bend: [0.00014, 0.00054], laneX: 0, objects: [], events: [], rider: { age: 0.2 + t, from: 2 }, show: { t: t - 0.5, end: null }, cam: { pos: [Math.sin(a) * 6.6, 2.0, Math.cos(a) * 6.6], look: [mix(0, 0.5, k), mix(2.2, 3.6, k), -4], fov: 60 }, speedBlur: 0.02 }); } },
-    bridge: { sec: 14, draw(t, k) { // a slow arc over the water with the whole arch, the opera house and the show above them
-      const e = soft(k), a = mix(-2.2, -0.75, e), R = mix(250, 215, e); draw({ dist: MIDNIGHT + 420, time: 60 + t, tod: 0.76, bend: [0.00002, 0], laneX: 0, objects: [], events: [], show: { t: t + 0.15, end: null, z: 240, y: 14 }, cam: { pos: [Math.sin(a) * R, mix(9, 34, e), -60 + Math.cos(a) * R], look: [0, mix(62, 66, e), -60], fov: 54 }, fog: [300, 1100], speedBlur: 0 }); } },
+    bridge: { sec: 14, draw(t, k) { // from out on the water: the whole arch, the opera house, and the harbour reflecting all of it
+      const e = soft(k), cz = -40; draw({ dist: MIDNIGHT + 420, time: 60 + t, tod: 0.78, bend: [0, 0], laneX: 0, hideCar: true, objects: [], events: [], sea: true, mirror: true, cloud: 0.3, bloom: 0.55, fall: clamp((t - 0.35) / 0.8), show: { t, end: null, z: cz, y: -6, wide: true, gain: 0.9 }, cam: { pos: [mix(-300, -345, e), mix(-14, 4, e), cz + mix(84, 40, e)], look: [0, mix(70, 80, e), cz + mix(-6, 6, e)], fov: 62 }, fog: [500, 2200], speedBlur: 0 }); } },
     card: { sec: 3, draw() { const s = viewOf(goto(marks.midnight + Math.round(2 * fps)).run, 0.75, { calm: true }); const pic = world.capture({ ...s, events: [], objects: s.objects.filter((o) => o.z < -3), boostK: 0, invincible: 0, speedBlur: 0.02, paint, cam: posterCam(s) }, 1080, 1440); drawCard(card, pic, summary(finalRun), { footer: platform.footer, record: true }); card.style.width = W + 'px'; card.style.display = 'block'; } },
   };
   function shot(name, n) { const b = BEATS[name], t = Math.max(0, n) / fps; $('hud').hidden = true; b.draw(t, clamp(t / b.sec)); }
