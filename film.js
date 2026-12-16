@@ -54,9 +54,10 @@ export function start({ canvas, hud, $ }) {
   /* beats with their own camera; t is seconds, k runs 0 to 1 */
   const mix = (a, b, k) => a + (b - a) * k, soft = (k) => k * k * (3 - 2 * k), clamp = (x) => Math.max(0, Math.min(1, x));
   const BEATS = {
-    ibis: { sec: 6, draw(t, k) { // pecks, hears you, objects, leaves
+    ibis: { sec: 6, draw(t, k) { // pecks, hears you, stares straight at you, leaves
+      const z = soft(clamp((t - 2.2) / 1.2));
       const scare = 3.5, o = { id: 3, kind: 'block', look: 'ibis', lane: 1, x: 0, z: -9, rate: 1, len: 1, see: soft(clamp((t - 2.5) / 0.35)) }; if (t >= scare) o.scare = scare; const f = Math.max(0, t - scare - 0.16) * 0.999, bird = [0.62 + 3.4 * f, 1 + 4.2 * f + 1.6 * f * f, -8.9 - 16 * f], e = soft(clamp((t - scare) / 0.5)); // the camera turns to watch it go
-      draw({ dist: 96, time: t, tod: 0.12, bend: [0.0002, 0.0005], laneX: 0, hideCar: true, objects: [o], events: [], cam: { pos: [mix(2.3, 1.5, k), 1.15, mix(-5.0, -5.7, k)], look: [mix(0.15, bird[0], e), mix(0.98, bird[1], e), mix(-9, bird[2], e)], fov: mix(46, 38, e) }, speedBlur: 0 }); } },
+      draw({ dist: 96, time: t, tod: 0.14, bend: [0.0002, 0.0005], laneX: 0, hideCar: true, objects: [o], events: [], cam: { pos: [mix(0.3, -0.12, z), mix(1.45, 1.7, z), mix(-4.8, -6.1, z)], look: [mix(0.15, bird[0], e), mix(mix(1.46, 1.78, z), bird[1], e), mix(-9, bird[2], e)], fov: 39 }, speedBlur: 0 }); } },
     opera: { sec: 6, draw(t, k) { const a = mix(-0.62, -0.36, soft(k)), d = 108 + t * 15; draw({ dist: d, time: t, tod: mix(0.17, 0.2, k), bend: [0.0002, 0.0004], laneX: 1, objects: [], events: [], cam: { pos: [LANE - Math.sin(a) * 9, 1.15, Math.cos(a) * 9], look: [-9, 5.2, -22], fov: 50 }, speedBlur: 0.02 }); } },
     ride: { sec: 6, draw(t, k) { const d = 1470 + t * 30, a = mix(0.62, 0.2, soft(k)); draw({ dist: d, time: 20 + t, tod: todAt(d), bend: [0.00014, 0.00054], laneX: 0, objects: [], events: [], rider: { age: 0.2 + t, from: 2 }, show: { t: t - 0.5, end: null }, cam: { pos: [Math.sin(a) * 6.6, 2.0, Math.cos(a) * 6.6], look: [mix(0.55, 1.2, k), mix(2.5, 3.8, k), -4], fov: 68 }, speedBlur: 0.02 }); } },
     bridge: { sec: 14, draw(t, k) { // from out on the water: the whole arch, the opera house, and the harbour reflecting all of it
