@@ -13,6 +13,8 @@
      __film.size(w, h)                 canvas size in real pixels (pixel ratio is always 1); set the viewport to match
      __film.shots                      free-camera beats and their lengths in frames: ibis, opera, ride, bridge, card
      __film.shot(name, n)              draw frame n of a beat
+     __film.shot(name, n, [x, y])      the same with the lens moved sideways by x, y metres and still aimed at the subject;
+                                       average many of these over a small disc and the background goes out of focus
      await __film.wav()                the sound of the whole scripted run as a base64 WAV (44.1 kHz stereo), in sync with seek()
 
    Screenshot the page after each call. The run is a seeded game played by the built-in pilot with a fixed timestep
@@ -47,7 +49,7 @@ export function start({ canvas, hud, $ }) {
   function goto(n) { const i = Math.max(0, Math.min(frames - 1, Math.round(n))) * sub, base = shelf[Math.min(shelf.length - 1, Math.floor(i / 300))]; if (r.i > i || r.i < base.i) r = restore(base); while (r.i < i) advance(r); return r; }
 
   const fit = () => { const z = W / (innerWidth >= 700 && innerHeight >= 700 ? 520 : 390); Object.assign(canvas.style, { width: W + 'px', height: H + 'px' }); Object.assign($('hud').style, { right: 'auto', bottom: 'auto', width: W / z + 'px', height: H / z + 'px', transform: `scale(${z})` }); };
-  function draw(v) { card.style.display = 'none'; v.paint = v.paint || paint; world.render(v); }
+  function draw(v) { card.style.display = 'none'; v.paint = v.paint || paint; if (lens && v.cam) { const [x, y, z] = v.cam.pos, a = v.cam.look[0] - x, c = v.cam.look[2] - z, l = Math.hypot(a, c) || 1, o = v.cam.open ?? 1; v.cam = { ...v.cam, pos: [x - (c / l) * lens[0] * o, y + lens[1] * o, z + (a / l) * lens[0] * o] }; } world.render(v); }
   function seek(n, { cam = null } = {}) { const k = goto(n), v = viewOf(k.run, W / H, { after: k.after }); if (cam) v.cam = { roll: 0, fov: 50, ...cam }; draw(v); $('hud').hidden = !hudOn || !!cam; if (!$('hud').hidden) hud.draw(k.run, ''); return state(n); }
   function state(n) { const s = goto(n).run; return { frame: n, time: +s.time.toFixed(3), distance: Math.floor(s.distance), speed: +s.speed.toFixed(1), coins: s.coins, combo: s.combo, boost: s.boostT > 0, rider: s.riderT > 0, show: s.party === null ? null : +(s.time - s.party).toFixed(2), over: s.status === 'over', events: s.events.filter((e) => e.t > s.time - sub * STEP - 1e-6).map((e) => e.type) }; }
 
@@ -57,14 +59,15 @@ export function start({ canvas, hud, $ }) {
     ibis: { sec: 6, draw(t, k) { // pecks, hears you, stares straight at you, leaves
       const z = soft(clamp((t - 2.2) / 1.2));
       const scare = 3.5, o = { id: 3, kind: 'block', look: 'ibis', lane: 1, x: 0, z: -9, rate: 1, len: 1, see: soft(clamp((t - 2.5) / 0.35)) }; if (t >= scare) o.scare = scare; const f = Math.max(0, t - scare - 0.16) * 0.999, bird = [0.62 + 3.4 * f, 1 + 4.2 * f + 1.6 * f * f, -8.9 - 16 * f], e = soft(clamp((t - scare) / 0.5)); // the camera turns to watch it go
-      draw({ dist: 96, time: t, tod: 0.14, bend: [0.0002, 0.0005], laneX: 0, hideCar: true, objects: [o], events: [], cam: { pos: [mix(0.3, -0.12, z), mix(1.45, 1.7, z), mix(-4.8, -6.1, z)], look: [mix(0.15, bird[0], e), mix(mix(1.46, 1.78, z), bird[1], e), mix(-9, bird[2], e)], fov: 39 }, speedBlur: 0 }); } },
+      draw({ dist: 96, time: t, tod: 0.14, bend: [0.0002, 0.0005], laneX: 0, hideCar: true, objects: [o], events: [], cam: { pos: [mix(0.45, 0.42, z), mix(1.35, 1.9, z), mix(-4.9, -6.75, z)], look: [mix(mix(0.2, 0.16, z), bird[0], e), mix(mix(1.22, 1.83, z), bird[1], e), mix(-8.9, bird[2], e)], fov: mix(mix(39, 27, z), 42, e), open: mix(1, 0.5, z) }, speedBlur: 0 }); } },
     opera: { sec: 6, draw(t, k) { const a = mix(-0.62, -0.36, soft(k)), d = 108 + t * 15; draw({ dist: d, time: t, tod: mix(0.17, 0.2, k), bend: [0.0002, 0.0004], laneX: 1, objects: [], events: [], cam: { pos: [LANE - Math.sin(a) * 9, 1.15, Math.cos(a) * 9], look: [-9, 5.2, -22], fov: 50 }, speedBlur: 0.02 }); } },
     ride: { sec: 6, draw(t, k) { const d = 1470 + t * 30, a = mix(0.62, 0.2, soft(k)); draw({ dist: d, time: 20 + t, tod: todAt(d), bend: [0.00014, 0.00054], laneX: 0, objects: [], events: [], rider: { age: 0.2 + t, from: 2 }, show: { t: t - 0.5, end: null }, cam: { pos: [Math.sin(a) * 6.6, 2.0, Math.cos(a) * 6.6], look: [mix(0.55, 1.2, k), mix(2.5, 3.8, k), -4], fov: 68 }, speedBlur: 0.02 }); } },
     bridge: { sec: 14, draw(t, k) { // from out on the water: the whole arch, the opera house, and the harbour reflecting all of it
       const e = soft(k), cz = -40, s = t - 0.5; /* half a second of dark harbour first */ draw({ dist: MIDNIGHT + 420, time: 60 + t, tod: 0.78, bend: [0, 0], laneX: 0, hideCar: true, objects: [], events: [], sea: true, mirror: true, cloud: 0.3, bloom: 0.55, fall: clamp((s - 0.35) / 0.8), show: s < 0 ? null : { t: s, end: null, z: cz, y: -6, wide: true, gain: 0.9 }, cam: { pos: [mix(-300, -345, e), mix(-14, 4, e), cz + mix(84, 40, e)], look: [0, mix(70, 80, e), cz + mix(-6, 6, e)], fov: 62 }, fog: [500, 2200], speedBlur: 0 }); } },
     card: { sec: 3, draw() { const s = viewOf(goto(marks.midnight + Math.round(2 * fps)).run, 0.75, { calm: true }); const pic = world.capture({ ...s, events: [], objects: s.objects.filter((o) => o.z < -3), boostK: 0, invincible: 0, speedBlur: 0.02, paint, cam: posterCam(s) }, 1080, 1440); drawCard(card, pic, summary(finalRun), { footer: q.get('footer') ?? platform.footer, record: true }); card.style.width = W + 'px'; card.style.display = 'block'; } },
   };
-  function shot(name, n) { const b = BEATS[name], t = Math.max(0, n) / fps; $('hud').hidden = true; b.draw(t, clamp(t / b.sec)); }
+  let lens = null;
+  function shot(name, n, at = null) { const b = BEATS[name], t = Math.max(0, n) / fps; $('hud').hidden = true; lens = at; b.draw(t, clamp(t / b.sec)); lens = null; }
 
   async function wav() { // the same run again, heard instead of seen
     const tail = 1, sec = frames / fps + tail, ctx = new OfflineAudioContext(2, Math.ceil(sec * 44100), 44100), audio = createAudio(ctx), k = fresh(); let heard = -1, full = false, done = false;
