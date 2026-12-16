@@ -18,6 +18,7 @@ test('车流不会从固定障碍里穿过去', () => { for (let seed = 1; seed 
 test('同样的种子结果一样', () => { const go = () => { const s = drive(3, { brave: 0.35, seconds: 70 }); return [s.distance, s.coins, s.status, s.near, s.bestCombo]; }; assert.deepEqual(go(), go()); });
 test('不会开出路外', () => { const s = empty(); for (let i = 0; i < 9; i++) move(s, -1); assert.equal(s.lane, 0); for (let i = 0; i < 9; i++) move(s, 1); assert.equal(s.lane, 2); });
 test('开局自带一层护盾，撞第二次才结束', () => { const s = empty(); assert.equal(s.shields, 1); s.objects = [block()]; step(s, 0.02); assert.equal(s.status, 'running'); assert.equal(s.shields, 0); assert.ok(s.invincible > 0); s.invincible = 0; s.objects = [block({ id: 2, at: s.distance + 2.2 })]; step(s, 0.02); assert.equal(s.status, 'over'); assert.equal(s.cause, 'cones'); assert.equal(createRun({ shield: 3 }).shields, 4); });
+test('新手多一层护盾，看过烟花或跑满八趟就没有了', () => { const v = cleanSave({}); assert.equal(createRun(v).shields, 2); assert.equal(createRun({ ...v, best: 1600 }).shields, 1); assert.equal(createRun({ ...v, runs: 8 }).shields, 1); });
 test('晚躲算擦边，早躲不算；擦边攒连击和冲刺', () => {
   const pass = (early) => { const s = empty(); s.objects = [block({ at: 30, z: -30 })]; if (early) move(s, 1); while (s.distance < 24) step(s, 1 / 60); if (!early) move(s, 1); while (s.distance < 34) step(s, 1 / 60); return s; };
   const late = pass(false), early = pass(true); assert.equal(late.near, 1); assert.equal(late.combo, 1); assert.ok(late.meter > 0.3); assert.equal(early.near, 0); assert.equal(early.status, 'running'); assert.equal(early.shields, 1);

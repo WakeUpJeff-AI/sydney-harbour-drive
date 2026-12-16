@@ -83,7 +83,7 @@ function draw() {
   const { w, h } = size(), paint = PAINTS[save.paint].color;
   if (run && screen_ !== 'menu') { const v = viewOf(run, w / h, { after, calm: calm.matches }); v.paint = paint; world.render(v); if (screen_ !== 'end') hud.draw(run, screen_ === 'run' ? coach(run, save.runs > 0) : ''); return; }
   const a = idle * 0.14 + 0.35, tall = h > w, d = 30 + idle * 8; // the start screen: a slow walk around the car by the water
-  const v = { dist: d, time: idle, tod: 0.2 + Math.min(0.1, idle * 0.002), bend: [0.0002, 0.0005], laneX: 0, objects: [], events: [], cam: { pos: [Math.sin(a) * 7.2, 1.6 + Math.sin(idle * 0.2) * 0.4, Math.cos(a) * 7.8], look: [0, tall ? -0.5 : 0.6, 0], fov: tall ? 62 : 44 }, paint }; world.render(v);
+  const v = { dist: d, time: idle, tod: 0.2 + Math.min(0.1, idle * 0.002), bend: [0.0002, 0.0005], laneX: 0, objects: [], events: [], cam: { pos: [Math.sin(a) * 7.2, 1.6 + Math.sin(idle * 0.2) * 0.4, Math.cos(a) * 7.8], look: tall ? [0, -0.5, 0] : [-Math.cos(a) * 1.9, 0.6, Math.sin(a) * 1.9], fov: tall ? 62 : 44 }, paint }; world.render(v);
 }
 function frame(now) {
   raf = requestAnimationFrame(frame); const ms = now - last; last = now; if (ms <= 0) return; let dt = Math.min(0.05, ms / 1000);
@@ -103,6 +103,7 @@ function controls() {
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(), b = document.activeElement && document.activeElement.tagName === 'BUTTON';
     if (k === 'arrowleft' || k === 'a' || k === 'arrowright' || k === 'd') { if (screen_ === 'run') e.preventDefault(); if (!e.repeat) steer(k === 'arrowleft' || k === 'a' ? -1 : 1); }
+    else if (k === 'enter') { if (!b && !e.repeat && screen_ !== 'run') { if (screen_ === 'paused') resume(); else if (screen_ !== 'crash') start(); } }
     else if (k === ' ' || k === 'arrowup' || k === 'w') { if (screen_ === 'run') { e.preventDefault(); dash(); } else if (k === ' ' && !b && !e.repeat) { e.preventDefault(); if (screen_ === 'paused') resume(); else start(); } }
     else if (k === 'p' || k === 'escape') { if (screen_ === 'run') pause(); else resume(); } else if (k === 'm') setMuted(!save.muted);
   });
@@ -141,7 +142,7 @@ async function boot() {
   const load = platform.load().catch(() => ({ ok: false, data: null })), got = await Promise.race([load, new Promise((ok) => setTimeout(() => ok(null), 1500))]);
   const take = (r) => { kept = r.ok; const extra = save.bank; save = cleanSave(r.data); save.bank += extra; }; if (got) take(got); else { kept = false; load.then((r) => { take(r); garage(); toggles(); }); }
   garage(); toggles();
-  if (!supported()) { btn.textContent = '这里开不了车'; notice('这个浏览器画不出 3D', '游戏需要 WebGL 2。换成最新的 Safari、Chrome 或 Edge 打开就行；如果已经是新版，看看有没有关掉硬件加速。'); return; }
+  if (!supported()) { btn.textContent = '这里开不了车'; notice('浏览器画不出 3D', '游戏需要 WebGL 2。换成最新的 Safari、Chrome 或 Edge 打开就行；如果已经是新版，看看有没有关掉硬件加速。'); return; }
   try {
     const tier = firstTier({ phone: phone(), memory: navigator.deviceMemory || 8, saved: save.tier }); btn.textContent = '正在架桥…'; await later(); world = build(tier); gov = createGovernor(tier, (t) => { world.setTier(t); save.tier = t; persist(); }, { top: tier });
     // Draw each part of the city once behind the poster, so nothing stutters the first time you drive into it.

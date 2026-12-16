@@ -55,6 +55,6 @@ button:focus{outline:3px solid #fff;outline-offset:3px}button:focus:not(:focus-v
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-height:700px){h1{font-size:42px;margin:2px 0 4px}.message{font-size:14px;line-height:1.5}.go{margin:11px 0 8px;padding:13px 46px;font-size:18px}.sheet{padding-top:80px;padding-bottom:calc(var(--bottom) + 10px)}.small{margin-top:2px}.bank{margin:5px 0 3px}#card img{max-height:56vh}#count b{font-size:84px}}
 /* Wide screens: the card and its buttons sit side by side. */
-@media (min-aspect-ratio:1/1){#end{flex-direction:row}#card img{max-height:86vh;max-width:50vw}#after{width:360px;margin-left:44px}#combo{top:30%}#hint{bottom:30%}.sheet{padding-top:100px}}
-@media (min-aspect-ratio:1/1) and (max-height:520px){h1{font-size:34px}.eyebrow,.message br{display:none}.sheet{padding-top:40px}#after{width:280px;margin-left:24px}#count b{font-size:64px}}
+@media (min-aspect-ratio:1/1){#end{flex-direction:row}#card img{max-height:86vh;max-width:50vw}#after{width:360px;margin-left:44px}#combo{top:30%}#hint{bottom:30%}.sheet{padding-top:100px}#menu{right:46%;top:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-top:20px;background:linear-gradient(90deg,rgba(16,10,42,.9),rgba(16,10,42,.72) 60%,rgba(16,10,42,0))}#boost{left:auto;right:28px}}
+@media (min-aspect-ratio:1/1) and (max-height:520px){h1{font-size:34px}.eyebrow{display:none}.sheet{padding-top:40px}#after{width:280px;margin-left:24px}#count b{font-size:64px}}
 @media (min-width:700px) and (min-height:700px){.pill b{font-size:32px}#place span{font-size:38px}#combo b{font-size:34px}#combo span{font-size:54px}#hint{font-size:21px}.message{font-size:17px}#count b{font-size:150px}}

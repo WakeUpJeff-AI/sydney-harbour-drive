@@ -69,7 +69,8 @@ export const speedAt = (t) => 28 + Math.min(34, t * 0.25); // metres per second
 const speedNear = (at) => Math.min(62, Math.sqrt(28 * 28 + 2 * 0.25 * at)); // about how fast you will be going there
 export function createRun(up = {}, random = Math.random) {
   return { status: 'running', lane: 1, laneX: 0, tilt: 0, distance: 0, speed: 28, time: 0, coins: 0, random, id: 0,
-    shields: 1 + (up.shield || 0), magnet: up.magnet || 0, invincible: 0, slow: 0,
+    shields: 1 + (up.shield || 0) + (up.runs < 8 && up.best < MIDNIGHT ? 1 : 0), // one spare for newcomers until they have seen the fireworks
+    magnet: up.magnet || 0, invincible: 0, slow: 0,
     objects: [], rows: [], events: [], row: 0, rowAt: 62, safe: 1, convoy: null,
     meter: 0, boostT: 0, boostK: 0, boosts: 0, combo: 0, bestCombo: 0, comboT: 0, near: 0, smashed: 0, overtaken: 0,
     scared: 0, riderT: 0, riders: 0, left: { lane: -1, t: -9 }, sights: 0, sight: null, party: null, partyEnd: null, parties: 0, cause: null };

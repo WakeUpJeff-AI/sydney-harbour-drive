@@ -19,5 +19,5 @@ export function createGovernor(tier, onChange, { window = 45, settle = 50, top =
   };
 }
 export function firstTier({ phone, memory = 8, saved = null }) { // one above where it ended last time, so one bad day is not forever
-  const best = phone ? (memory <= 3 ? 1 : 2) : 3; return saved === null ? best : Math.min(best, saved + 1);
+  const best = phone ? (memory <= 4 ? 1 : 2) : 3; return saved === null ? best : Math.min(best, saved + 1);
 }
