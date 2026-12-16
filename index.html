@@ -1,28 +1,78 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>悉尼港开车 · Sydney Harbour Drive</title><link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>悉尼港开车 · Sydney Harbour Drive</title>
+<meta name="description" content="浏览器里的 3D 小游戏：开过悉尼歌剧院，冲上海港大桥，赶上跨年烟花。">
+<meta name="theme-color" content="#1a1440">
+<link rel="stylesheet" href="style.css">
+<!-- web:start -->
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+<link rel="modulepreload" href="vendor/three/three.core.js">
+<link rel="modulepreload" href="vendor/three/three.module.js">
+<link rel="modulepreload" href="world.js">
+<!-- web:end -->
 </head>
 <body>
+<!-- A still picture that shows before any script has run. The 3D scene fades in over it. -->
+<svg id="poster" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f8f"/><stop offset=".42" stop-color="#c9768f"/><stop offset=".62" stop-color="#ffb46a"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e08b6c"/><stop offset=".5" stop-color="#4a3a78"/><stop offset="1" stop-color="#1a1440"/></linearGradient></defs>
+  <rect width="390" height="844" fill="url(#sky)"/><circle cx="262" cy="392" r="34" fill="#ffe9bd"/>
+  <path d="M-30 470C60 300 330 300 420 470M-30 478C70 350 320 350 420 478" fill="none" stroke="#3b3057" stroke-width="7"/>
+  <path d="M30 412V476M62 380V476M94 360V476M126 347V476M158 340V476M195 337V476M232 340V476M264 347V476M296 360V476M328 380V476M360 412V476" stroke="#3b3057" stroke-width="2"/>
+  <rect x="-10" y="470" width="410" height="9" fill="#3b3057"/><rect y="478" width="390" height="366" fill="url(#sea)"/>
+  <path d="M42 486q10-52 48-66q-2 40-18 66zM78 486q8-64 56-82q0 54-22 82zM122 486q6-48 40-62q0 40-16 62zM30 486h140v10H30z" fill="#fff3df"/>
+  <path d="M236 478v22M248 478v40M262 478v66M276 478v34M288 478v18" stroke="#ffe0a8" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+</svg>
 <canvas id="game" aria-label="驾驶画面"></canvas>
+
 <div id="hud" hidden>
-  <div class="pill"><b id="distance">0</b><span>米</span></div>
-  <div class="place" id="place"></div>
-  <div class="pill gold"><i class="coin"></i><b id="coins">0</b></div>
+  <div id="bar"><div class="pill"><b id="distance">0</b><span>米</span></div><div class="pill gold"><i class="coin"></i><b id="coins">0</b></div></div>
+  <div id="shields"></div>
+  <div id="place"><small id="place-k">路过</small><span id="place-n"></span></div>
+  <div id="count"><small>跨年倒计时</small><b id="count-n"></b></div>
+  <div id="combo"><b id="combo-t"></b><span id="combo-n"></span><i><u id="combo-b"></u></i></div>
+  <div id="hint"></div>
+  <button id="boost" aria-label="冲刺"><i id="boost-b"></i><span id="boost-t">冲刺</span></button>
 </div>
-<button id="pause" class="round" hidden aria-label="暂停">Ⅱ</button>
-<div id="shields" hidden></div>
-<main id="menu">
+<button id="pause" class="round" hidden aria-label="暂停"><i></i><i></i></button>
+
+<main id="menu" class="sheet">
   <p class="eyebrow">SYDNEY HARBOUR DRIVE</p>
-  <h1 id="title">悉尼港开车</h1>
-  <p id="message">开过歌剧院，冲上海港大桥，钻进夜里的市区。<br>躲开路障，也躲开翻垃圾桶的白鹮。</p>
-  <button id="start">出发</button>
-  <div class="shop"><span>金币 <b id="bank">0</b></span><button id="shield-buy"></button><button id="magnet-buy"></button><span>最远 <b id="best">0</b> 米</span></div>
-  <p class="hint">← → 或 A / D 换道，手机上点左右两侧。P 暂停。<button id="sound" class="link" aria-pressed="true">声音：开</button></p>
+  <h1>悉尼港开车</h1>
+  <p class="message">从清晨的歌剧院，开到除夕夜的海港大桥。<br>躲开路障、车流，还有翻垃圾桶的白鹮。</p>
+  <button id="start" class="go" disabled>正在铺路…</button>
+  <p id="goal" class="goal"></p>
+  <div id="garage" hidden>
+    <p class="bank"><i class="coin"></i><b id="bank">0</b><span>最远 <b id="best">0</b> 米</span></p>
+    <div class="row"><button id="shield-buy"></button><button id="magnet-buy"></button></div>
+    <div class="row" id="paints" role="group" aria-label="车漆"></div>
+  </div>
+  <p class="small"><button class="link sound" aria-pressed="true">声音：开</button><button class="link buzz" aria-pressed="true" hidden>震动：开</button></p>
 </main>
+
+<section id="paused" class="sheet" hidden>
+  <h2>歇一会儿</h2>
+  <p class="message">车停好了，随时继续。</p>
+  <button id="resume" class="go">继续</button>
+  <p class="small"><button class="link" id="quit">结束这一趟</button><button class="link sound" aria-pressed="true">声音：开</button><button class="link buzz" aria-pressed="true" hidden>震动：开</button></p>
+</section>
+
+<section id="end" hidden>
+  <div id="card"><img id="card-img" alt=""></div>
+  <div id="after">
+    <p id="reward"></p>
+    <button id="again" class="go">再来一次</button>
+    <div class="row" id="actions"></div>
+    <p class="small"><button class="link" id="home">车库和任务</button><button class="link sound" aria-pressed="true">声音：开</button></p>
+    <p id="toast" role="status"></p>
+  </div>
+</section>
+
+<section id="notice" hidden><div><h2 id="notice-h"></h2><p id="notice-p"></p><button id="notice-b" class="go" hidden>重试</button></div></section>
 <p id="announce" class="sr" aria-live="polite"></p>
+<noscript><p style="position:fixed;left:0;right:0;bottom:20px;text-align:center;color:#fff">需要打开 JavaScript 才能玩。</p></noscript>
 <script type="module" src="main.js"></script>
 </body>
 </html>
